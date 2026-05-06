@@ -41,6 +41,7 @@ const API = {
     create: (data) => API.post('/bookings', data),
     cancel: (id) => API.put(`/bookings/${id}/cancel`),
     updateStatus: (id, status) => API.put(`/bookings/${id}/status`, { status }),
+    updatePayment: (id, paymentStatus, paymentMethod) => API.put(`/bookings/${id}/payment`, { paymentStatus, paymentMethod }),
   },
   // Settings
   settings: {
@@ -55,6 +56,14 @@ const API = {
     delete: (id) => API.delete(`/users/${id}`),
   }
 };
+
+// ── Utils ──
+function esc(str) {
+  if (!str) return '';
+  const d = document.createElement('div');
+  d.textContent = String(str);
+  return d.innerHTML;
+}
 
 // ── State ──
 const State = {

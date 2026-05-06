@@ -35,15 +35,29 @@ router.get('/:id/availability', (req, res) => {
     .filter(b => b.courtId === req.params.id && b.date === date && b.status !== 'cancelled')
     .value();
 
-  const bookedSlots = new Set(bookings.map(b => b.timeSlot));
-
-  // Generate time slots
-  const slots = [];
   const [openH, openM] = settings.openTime.split(':').map(Number);
   const [closeH, closeM] = settings.closeTime.split(':').map(Number);
   const openMinutes = openH * 60 + openM;
-  const closeMinutes = closeH * 60 + closeM;
+  let closeMinutes = closeH * 60 + closeM;
+  if (closeMinutes <= openMinutes) closeMinutes = 24 * 60;
   const duration = settings.slotDuration;
+
+  const bookedSlots = new Set();
+  for (const b of bookings) {
+    if (b.timeSlots && Array.isArray(b.timeSlots)) {
+      b.timeSlots.forEach(s => bookedSlots.add(s));
+    } else if (b.timeSlot) {
+      const [bh, bm] = b.timeSlot.split(':').map(Number);
+      const bDuration = b.duration || 1;
+      for (let i = 0; i < bDuration; i++) {
+        const m = (bh * 60 + bm) + i * duration;
+        bookedSlots.add(`${Math.floor(m/60).toString().padStart(2,'0')}:${(m%60).toString().padStart(2,'0')}`);
+      }
+    }
+  }
+
+  // Generate time slots
+  const slots = [];
 
   for (let m = openMinutes; m + duration <= closeMinutes; m += duration) {
     const hour = Math.floor(m / 60);
@@ -69,8 +83,12 @@ router.get('/:id/availability', (req, res) => {
 // Create court (admin)
 router.post('/', adminMiddleware, (req, res) => {
   const { name, description, type, pricePerHour, image } = req.body;
-  if (!name) return res.status(400).json({ error: 'Court name required' });
-  const court = { id: uuidv4(), name, description: description || '', type: type || 'indoor', status: 'active', pricePerHour: pricePerHour || db.get('settings.pricePerHour').value(), image: image || 'court1', createdAt: new Date().toISOString() };
+  if (!name || !name.trim()) return res.status(400).json({ error: 'Court name required' });
+  if (name.trim().length > 100) return res.status(400).json({ error: 'Court name is too long' });
+  if (type && !['indoor', 'outdoor'].includes(type)) return res.status(400).json({ error: 'Type must be indoor or outdoor' });
+  const price = pricePerHour || db.get('settings.pricePerHour').value();
+  if (isNaN(price) || price <= 0) return res.status(400).json({ error: 'Price must be a positive number' });
+  const court = { id: uuidv4(), name: name.trim(), description: (description || '').trim(), type: type || 'indoor', status: 'active', pricePerHour: Number(price), image: image || 'court1', createdAt: new Date().toISOString() };
   db.get('courts').push(court).write();
   res.json(court);
 });
@@ -79,12 +97,28 @@ router.post('/', adminMiddleware, (req, res) => {
 router.put('/:id', adminMiddleware, (req, res) => {
   const court = db.get('courts').find({ id: req.params.id });
   if (!court.value()) return res.status(404).json({ error: 'Court not found' });
-  court.assign(req.body).write();
+  const allowed = ['name', 'description', 'type', 'pricePerHour', 'status', 'image'];
+  const update = {};
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) update[key] = req.body[key];
+  }
+  if (update.name !== undefined && !update.name.trim()) return res.status(400).json({ error: 'Court name required' });
+  if (update.pricePerHour !== undefined && (isNaN(update.pricePerHour) || update.pricePerHour <= 0)) return res.status(400).json({ error: 'Price must be a positive number' });
+  if (update.type && !['indoor', 'outdoor'].includes(update.type)) return res.status(400).json({ error: 'Type must be indoor or outdoor' });
+  if (update.status && !['active', 'inactive'].includes(update.status)) return res.status(400).json({ error: 'Status must be active or inactive' });
+  court.assign(update).write();
   res.json(court.value());
 });
 
 // Delete court (admin)
 router.delete('/:id', adminMiddleware, (req, res) => {
+  const court = db.get('courts').find({ id: req.params.id }).value();
+  if (!court) return res.status(404).json({ error: 'Court not found' });
+  const today = new Date().toISOString().split('T')[0];
+  const futureBookings = db.get('bookings')
+    .filter(b => b.courtId === req.params.id && b.date >= today && b.status !== 'cancelled')
+    .value();
+  if (futureBookings.length > 0) return res.status(400).json({ error: `Cannot delete court with ${futureBookings.length} upcoming booking(s). Cancel them first.` });
   db.get('courts').remove({ id: req.params.id }).write();
   res.json({ success: true });
 });
