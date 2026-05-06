@@ -17,6 +17,7 @@ app.use('/api/courts', require('./routes/courts'));
 app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/settings', require('./routes/settings'));
 app.use('/api/users', require('./routes/users'));
+app.use('/api/assistant', require('./routes/assistant'));
 
 // SPA fallback - all routes serve index.html
 app.get('*', (req, res) => {
@@ -24,7 +25,7 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`\n🏓 PicklePro Booking System running at http://localhost:${PORT}`);
+  console.log(`\n🏸 JCB Pickle Booking System running at http://localhost:${PORT}`);
   console.log(`📧 Admin login: admin@picklepro.com`);
   console.log(`🔑 Admin password: admin123`);
   console.log(`\n⚠️  Change admin credentials after first login!\n`);

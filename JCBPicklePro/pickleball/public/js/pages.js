@@ -7,17 +7,17 @@ function renderHomePage() {
   ${renderNavbar()}
   <div class="hero">
     <div class="container">
-      <div class="hero-tag">⚡ Premium Courts Available</div>
+      <div class="hero-tag">⚡ Affordable Courts Available</div>
       <h1>Book Your <span class="accent">Pickleball</span><br>Court Instantly</h1>
       <p>Skip the phone calls. Reserve any court in under 60 seconds and get back to what matters — your game.</p>
       <div class="hero-cta">
-        <button class="btn-primary" onclick="navigate('book')">🏓 Book a Court</button>
+        <button class="btn-primary" onclick="navigate('book')"><img src="/img/pickle-icon.svg" alt="" style="width:20px;height:20px" /> Book a Court</button>
         <button class="btn-outline" onclick="navigate('courts')">View Courts</button>
       </div>
       <div class="hero-stats">
-        <div class="hero-stat"><div class="num">4</div><div class="label">Active Courts</div></div>
+        <div class="hero-stat"><div class="num" id="home-court-count">—</div><div class="label">Active Courts</div></div>
         <div class="hero-stat"><div class="num">${s.openTime || '6AM'} – ${s.closeTime || '10PM'}</div><div class="label">Daily Hours</div></div>
-        <div class="hero-stat"><div class="num">$${s.pricePerHour || 25}</div><div class="label">Starting/hr</div></div>
+        <div class="hero-stat"><div class="num">₱${s.pricePerHour || 250}</div><div class="label">Starting/hr</div></div>
       </div>
     </div>
   </div>
@@ -26,7 +26,7 @@ function renderHomePage() {
     <div class="container">
       <div class="section-header">
         <div class="section-tag">Our Facilities</div>
-        <h2 class="section-title">World-Class Courts</h2>
+        <h2 class="section-title">Affordable Courts</h2>
       </div>
       <div id="home-courts-grid" class="courts-grid">
         <div class="empty-state"><div class="icon">⏳</div><p>Loading courts...</p></div>
@@ -34,10 +34,10 @@ function renderHomePage() {
     </div>
   </section>
 
-  <section class="section" style="background:var(--green)">
+  <section class="section section-dark">
     <div class="container">
-      <div class="section-header text-center" style="margin-bottom:48px">
-        <div class="section-tag">Why PicklePro</div>
+      <div class="section-header text-center" style="margin-bottom:40px">
+        <div class="section-tag">Why JCB Pickle</div>
         <h2 class="section-title" style="color:white">Everything You Need</h2>
       </div>
       <div class="features-grid">
@@ -49,10 +49,10 @@ function renderHomePage() {
           {icon:'💳',title:'Transparent Pricing',desc:'No hidden fees. See exactly what you pay before confirming.'},
           {icon:'📅',title:'Advance Booking',desc:`Book up to ${s.maxAdvanceDays || 14} days in advance to secure your favorite time.`},
         ].map(f => `
-          <div class="feature-card" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)">
+          <div class="feature-card" style="background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.06)">
             <div class="feature-icon">${f.icon}</div>
             <div class="feature-title" style="color:var(--lime)">${f.title}</div>
-            <div class="feature-desc" style="color:rgba(255,255,255,0.6)">${f.desc}</div>
+            <div class="feature-desc" style="color:rgba(255,255,255,0.5)">${f.desc}</div>
           </div>`).join('')}
       </div>
     </div>
@@ -61,9 +61,9 @@ function renderHomePage() {
   <section class="section">
     <div class="container text-center">
       <h2 class="section-title" style="margin-bottom:16px">Ready to Play?</h2>
-      <p style="color:var(--text-muted);margin-bottom:32px;font-size:17px">Join hundreds of players booking their courts online.</p>
+      <p style="color:var(--text-muted);margin-bottom:28px;font-size:15px">Join hundreds of players booking their courts online.</p>
       <button class="btn-primary" onclick="${State.user ? "navigate('book')" : "openAuthModal('register')"}">
-        🏓 Get Started Today
+        <img src="/img/pickle-icon.svg" alt="" style="width:20px;height:20px" /> Get Started Today
       </button>
     </div>
   </section>
@@ -74,9 +74,11 @@ function renderHomePage() {
 async function loadHomeCourts() {
   try {
     const courts = await API.courts.list();
+    const countEl = document.getElementById('home-court-count');
+    if (countEl) countEl.textContent = courts.length;
     const el = document.getElementById('home-courts-grid');
     if (!el) return;
-    el.innerHTML = courts.slice(0, 4).map(c => renderCourtCard(c)).join('');
+    el.innerHTML = courts.map(c => renderCourtCard(c)).join('');
   } catch(e) {}
 }
 
@@ -127,7 +129,7 @@ function renderCourtsGrid(courts) {
   if (!el) return;
   el.innerHTML = courts.length
     ? courts.map(c => renderCourtCard(c)).join('')
-    : `<div class="empty-state"><div class="icon">🏓</div><p>No courts found</p></div>`;
+    : `<div class="empty-state"><div class="icon"><img src="/img/pickle-icon.svg" alt="" style="width:56px;height:56px" /></div><p>No courts found</p></div>`;
 }
 
 function renderCourtCard(c) {
@@ -138,10 +140,10 @@ function renderCourtCard(c) {
       <div class="court-badge">${c.type.toUpperCase()}</div>
     </div>
     <div class="court-body">
-      <div class="court-name">${c.name}</div>
-      <div class="court-desc">${c.description}</div>
+      <div class="court-name">${esc(c.name)}</div>
+      <div class="court-desc">${esc(c.description)}</div>
       <div class="court-footer">
-        <div class="court-price">$${c.pricePerHour}<span>/hr</span></div>
+        <div class="court-price">₱${c.pricePerHour}<span>/hr</span></div>
         <button class="btn-book">Book Now →</button>
       </div>
     </div>
@@ -149,7 +151,7 @@ function renderCourtCard(c) {
 }
 
 // BOOK PAGE
-let bookState = { courtId: null, date: null, timeSlot: null, courts: [], viewYear: null, viewMonth: null };
+let bookState = { courtId: null, date: null, selectedSlots: [], courts: [], viewYear: null, viewMonth: null, slots: [] };
 
 function renderBookPage(params = {}) {
   if (params.courtId) bookState.courtId = params.courtId;
@@ -178,12 +180,17 @@ function renderBookPage(params = {}) {
           <div id="calendar-wrap"></div>
         </div>
 
-        <!-- Step 3: Time -->
+        <!-- Step 3: Time Slots (multi-select) -->
         <div class="booking-panel" style="margin-bottom:24px">
-          <h2>3. Select Time Slot</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <h2 style="margin-bottom:0">3. Select Time Slots</h2>
+            <div id="slot-actions" style="display:flex;gap:8px"></div>
+          </div>
+          <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px">Click to select one or more slots. Select all available slots to book the whole day.</p>
           <div id="slots-wrap">
             <div class="slot-loading">← Select a date first</div>
           </div>
+          <div id="slots-selected-info" style="margin-top:12px"></div>
         </div>
 
         <!-- Notes -->
@@ -248,7 +255,7 @@ function renderCourtSelectGrid() {
       </div>
       <div class="court-body">
         <div class="court-name" style="font-size:16px">${c.name}</div>
-        <div class="court-price">$${c.pricePerHour}<span>/hr</span></div>
+        <div class="court-price">₱${c.pricePerHour}<span>/hr</span></div>
       </div>
     </div>`;
   }).join('');
@@ -256,7 +263,7 @@ function renderCourtSelectGrid() {
 
 function selectCourt(id) {
   bookState.courtId = id;
-  bookState.timeSlot = null;
+  bookState.selectedSlots = [];
   renderCourtSelectGrid();
   if (bookState.date) loadSlots();
   updateSummary();
@@ -312,7 +319,7 @@ function changeMonth(y, m) {
 
 function selectDate(dateStr) {
   bookState.date = dateStr;
-  bookState.timeSlot = null;
+  bookState.selectedSlots = [];
   renderBookCalendar();
   updateSummary();
   if (bookState.courtId) loadSlots();
@@ -325,33 +332,131 @@ async function loadSlots() {
   el.innerHTML = `<div class="slot-loading">⏳ Loading available slots...</div>`;
   try {
     const slots = await API.courts.availability(bookState.courtId, bookState.date);
-    el.innerHTML = `<div class="slots-grid">${slots.map(s => {
-      let cls = 'slot';
-      if (!s.available) cls += ' booked';
-      if (s.time === bookState.timeSlot) cls += ' selected';
-      return `<div class="${cls}" ${s.available ? `onclick="selectSlot('${s.time}','${s.display}')"` : ''}>${s.display}</div>`;
-    }).join('')}</div>`;
+    bookState.slots = slots;
+    renderSlotsGrid();
+    renderSlotActions();
   } catch(e) {
     el.innerHTML = `<div class="slot-loading">Failed to load slots</div>`;
   }
 }
 
-function selectSlot(time, display) {
-  bookState.timeSlot = time;
-  bookState.timeDisplay = display;
-  document.querySelectorAll('.slot').forEach(el => el.classList.remove('selected'));
-  event.target.classList.add('selected');
+function renderSlotsGrid() {
+  const el = document.getElementById('slots-wrap');
+  if (!el || !bookState.slots.length) return;
+  el.innerHTML = `<div class="slots-grid">${bookState.slots.map(s => {
+    let cls = 'slot';
+    if (!s.available) cls += ' booked';
+    else if (bookState.selectedSlots.includes(s.time)) cls += ' selected';
+    return `<div class="${cls}" ${s.available ? `onclick="toggleSlot('${s.time}')"` : ''}>${s.display}</div>`;
+  }).join('')}</div>`;
+  renderSelectedInfo();
+}
+
+function renderSlotActions() {
+  const el = document.getElementById('slot-actions');
+  if (!el) return;
+  const availableCount = bookState.slots.filter(s => s.available).length;
+  if (availableCount === 0) { el.innerHTML = ''; return; }
+  const allSelected = bookState.selectedSlots.length === availableCount;
+  el.innerHTML = `
+    <button class="btn btn-ghost" style="font-size:12px;padding:6px 14px" onclick="selectAllSlots()">
+      ${allSelected ? '✓ Whole Day' : '📅 Book Whole Day'}
+    </button>
+    ${bookState.selectedSlots.length > 0 ? `<button class="btn btn-ghost" style="font-size:12px;padding:6px 14px" onclick="clearSlots()">Clear</button>` : ''}`;
+}
+
+function toggleSlot(time) {
+  const idx = bookState.selectedSlots.indexOf(time);
+  if (idx === -1) {
+    bookState.selectedSlots.push(time);
+    bookState.selectedSlots.sort();
+  } else {
+    bookState.selectedSlots.splice(idx, 1);
+  }
+  renderSlotsGrid();
+  renderSlotActions();
   updateSummary();
+}
+
+function selectAllSlots() {
+  const available = bookState.slots.filter(s => s.available).map(s => s.time);
+  if (bookState.selectedSlots.length === available.length) {
+    bookState.selectedSlots = [];
+  } else {
+    bookState.selectedSlots = [...available];
+  }
+  renderSlotsGrid();
+  renderSlotActions();
+  updateSummary();
+}
+
+function clearSlots() {
+  bookState.selectedSlots = [];
+  renderSlotsGrid();
+  renderSlotActions();
+  updateSummary();
+}
+
+function renderSelectedInfo() {
+  const el = document.getElementById('slots-selected-info');
+  if (!el) return;
+  const count = bookState.selectedSlots.length;
+  if (count === 0) { el.innerHTML = ''; return; }
+  const available = bookState.slots.filter(s => s.available).length;
+  const isWholeDay = count === available;
+  el.innerHTML = `<div style="font-size:13px;color:var(--green);font-weight:600">
+    ✓ ${count} slot${count > 1 ? 's' : ''} selected (${count} hr${count > 1 ? 's' : ''})${isWholeDay ? ' — Whole Day' : ''}
+  </div>`;
 }
 
 function updateSummary() {
   const court = bookState.courts.find(c => c.id === bookState.courtId);
+  const count = bookState.selectedSlots.length;
+
   document.getElementById('sum-court').textContent = court ? court.name : '—';
   document.getElementById('sum-date').textContent = bookState.date ? formatDate(bookState.date) : '—';
-  document.getElementById('sum-time').textContent = bookState.timeSlot ? bookState.timeDisplay : '—';
-  document.getElementById('sum-price').textContent = court ? `$${court.pricePerHour}` : '—';
+
+  if (count > 0 && bookState.slots.length) {
+    const sorted = [...bookState.selectedSlots].sort();
+    const slotDuration = State.settings.slotDuration || 60;
+    const groups = getSlotGroups(sorted, slotDuration);
+    const timeText = groups.map(g => {
+      const firstSlot = bookState.slots.find(s => s.time === g[0]);
+      const lastTime = g[g.length - 1];
+      const [lh, lm] = lastTime.split(':').map(Number);
+      const endMin = lh * 60 + lm + slotDuration;
+      const endDisplay = new Date(2000, 0, 1, Math.floor(endMin / 60), endMin % 60)
+        .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+      return `${firstSlot.display} – ${endDisplay}`;
+    }).join(', ');
+    const durLabel = count === 1 ? '1 hr' : `${count} hrs`;
+    document.getElementById('sum-time').innerHTML = `${timeText}<br><span style="font-size:12px;opacity:0.7">(${durLabel})</span>`;
+  } else {
+    document.getElementById('sum-time').textContent = '—';
+  }
+
+  const totalPrice = court ? court.pricePerHour * count : 0;
+  document.getElementById('sum-price').textContent = count > 0 && court ? `₱${totalPrice}` : '—';
+
   const btn = document.getElementById('confirm-btn');
-  if (btn) btn.disabled = !(bookState.courtId && bookState.date && bookState.timeSlot);
+  if (btn) btn.disabled = !(bookState.courtId && bookState.date && count > 0);
+}
+
+function getSlotGroups(sortedSlots, slotDuration) {
+  if (!sortedSlots.length) return [];
+  const groups = [[sortedSlots[0]]];
+  for (let i = 1; i < sortedSlots.length; i++) {
+    const prev = sortedSlots[i - 1];
+    const curr = sortedSlots[i];
+    const [ph, pm] = prev.split(':').map(Number);
+    const [ch, cm] = curr.split(':').map(Number);
+    if ((ch * 60 + cm) - (ph * 60 + pm) === slotDuration) {
+      groups[groups.length - 1].push(curr);
+    } else {
+      groups.push([curr]);
+    }
+  }
+  return groups;
 }
 
 async function confirmBooking() {
@@ -361,9 +466,14 @@ async function confirmBooking() {
   btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true;
   try {
     const notes = document.getElementById('booking-notes')?.value || '';
-    await API.bookings.create({ courtId: bookState.courtId, date: bookState.date, timeSlot: bookState.timeSlot, notes });
+    await API.bookings.create({
+      courtId: bookState.courtId,
+      date: bookState.date,
+      timeSlots: [...bookState.selectedSlots].sort(),
+      notes
+    });
     alertEl.innerHTML = alert_html('🎉 Booking confirmed! See you on the court.', 'success');
-    bookState.date = null; bookState.timeSlot = null;
+    bookState.date = null; bookState.selectedSlots = [];
     setTimeout(() => navigate('my-bookings'), 2000);
   } catch(e) {
     alertEl.innerHTML = alert_html(e.message);
@@ -399,7 +509,7 @@ async function loadMyBookings() {
     if (!bookings.length) {
       el.innerHTML = `
         <div class="empty-state">
-          <div class="icon">🏓</div>
+          <div class="icon"><img src="/img/pickle-icon.svg" alt="" style="width:56px;height:56px" /></div>
           <p>No bookings yet. <a href="#" onclick="navigate('book')" style="color:var(--green);font-weight:600">Book a court</a></p>
         </div>`;
       return;
@@ -407,16 +517,17 @@ async function loadMyBookings() {
     el.innerHTML = `<div class="bookings-list fade-in">${bookings.map(b => `
       <div class="booking-item">
         <div>
-          <div class="booking-court">${b.courtName}</div>
+          <div class="booking-court">${esc(b.courtName)}</div>
           <div class="booking-meta">
             <span class="booking-meta-item"><span class="meta-icon">📅</span>${formatDate(b.date)}</span>
-            <span class="booking-meta-item"><span class="meta-icon">🕐</span>${formatTime(b.timeSlot)}</span>
-            <span class="booking-meta-item"><span class="meta-icon">💵</span>$${b.price}/hr</span>
+            <span class="booking-meta-item"><span class="meta-icon">🕐</span>${formatBookingTime(b)}</span>
+            <span class="booking-meta-item"><span class="meta-icon">💵</span>₱${b.price}${getBookingSlotCount(b) > 1 ? ` (${getBookingSlotCount(b)} hrs)` : '/hr'}</span>
           </div>
-          ${b.notes ? `<div style="margin-top:8px;font-size:13px;color:var(--text-muted)">📝 ${b.notes}</div>` : ''}
+          ${b.notes ? `<div style="margin-top:8px;font-size:13px;color:var(--text-muted)">📝 ${esc(b.notes)}</div>` : ''}
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:12px">
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
           <span class="badge badge-${b.status}">${b.status}</span>
+          <span class="badge badge-${(b.paymentStatus || 'unpaid') === 'paid' ? 'confirmed' : 'cancelled'}">${(b.paymentStatus || 'unpaid') === 'paid' ? '✓ Paid' : 'Unpaid'}</span>
           ${b.status === 'confirmed' ? `
             <button class="btn btn-ghost" style="font-size:12px;padding:8px 14px" onclick="cancelBooking('${b.id}')">
               Cancel
@@ -426,6 +537,50 @@ async function loadMyBookings() {
   } catch(e) {
     el.innerHTML = alert_html('Failed to load bookings');
   }
+}
+
+function getBookingSlotCount(b) {
+  if (b.timeSlots && b.timeSlots.length) return b.timeSlots.length;
+  return b.duration || 1;
+}
+
+function formatBookingTime(b) {
+  if (b.timeSlots && b.timeSlots.length) {
+    const slotDur = State.settings.slotDuration || 60;
+    const sorted = [...b.timeSlots].sort();
+    const groups = [];
+    let groupStart = sorted[0];
+    let groupEnd = sorted[0];
+    for (let i = 1; i < sorted.length; i++) {
+      const [ph, pm] = groupEnd.split(':').map(Number);
+      const expectedNext = `${String(Math.floor((ph * 60 + pm + slotDur) / 60)).padStart(2, '0')}:${String((pm + slotDur) % 60).padStart(2, '0')}`;
+      if (sorted[i] === expectedNext) {
+        groupEnd = sorted[i];
+      } else {
+        groups.push({ start: groupStart, end: groupEnd });
+        groupStart = sorted[i];
+        groupEnd = sorted[i];
+      }
+    }
+    groups.push({ start: groupStart, end: groupEnd });
+
+    const formatRange = (g) => {
+      const startStr = formatTime(g.start);
+      const [eh, em] = g.end.split(':').map(Number);
+      const endMin = eh * 60 + em + slotDur;
+      const endStr = new Date(2000, 0, 1, Math.floor(endMin / 60), endMin % 60)
+        .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+      return g.start === g.end ? startStr : `${startStr} – ${endStr}`;
+    };
+
+    const count = sorted.length;
+    const rangeStr = groups.map(formatRange).join(', ');
+    return count === 1 ? rangeStr : `${rangeStr} (${count} hrs)`;
+  }
+  const start = formatTime(b.timeSlot);
+  const dur = b.duration || 1;
+  if (dur === 1) return start;
+  return `${start} (${dur} hrs)`;
 }
 
 async function cancelBooking(id) {
@@ -452,10 +607,10 @@ function renderProfilePage() {
   <section class="section">
     <div class="container" style="max-width:700px">
       <div class="profile-header">
-        <div class="profile-avatar">${u.name[0].toUpperCase()}</div>
+        <div class="profile-avatar">${esc(u.name[0].toUpperCase())}</div>
         <div>
-          <div style="font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--green)">${u.name}</div>
-          <div style="color:var(--text-muted)">${u.email}</div>
+          <div style="font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--green)">${esc(u.name)}</div>
+          <div style="color:var(--text-muted)">${esc(u.email)}</div>
           ${u.role === 'admin' ? `<span class="badge badge-confirmed" style="margin-top:4px">Admin</span>` : ''}
         </div>
       </div>
@@ -465,11 +620,11 @@ function renderProfilePage() {
         <div id="profile-alert"></div>
         <div class="form-group">
           <label class="form-label">Full Name</label>
-          <input class="form-input" type="text" id="pf-name" value="${u.name}" />
+          <input class="form-input" type="text" id="pf-name" value="${esc(u.name)}" />
         </div>
         <div class="form-group">
           <label class="form-label">Phone</label>
-          <input class="form-input" type="tel" id="pf-phone" value="" placeholder="+1 (555) 000-0000" />
+          <input class="form-input" type="tel" id="pf-phone" value="${esc(u.phone || '')}" placeholder="+1 (555) 000-0000" />
         </div>
         <button class="btn btn-green" onclick="saveProfile()">Save Changes</button>
       </div>
@@ -499,11 +654,14 @@ function renderProfilePage() {
 }
 
 async function saveProfile() {
-  const name = document.getElementById('pf-name').value;
-  const phone = document.getElementById('pf-phone').value;
+  const name = document.getElementById('pf-name').value.trim();
+  const phone = document.getElementById('pf-phone').value.trim();
   const alertEl = document.getElementById('profile-alert');
+  if (!name) { alertEl.innerHTML = alert_html('Name is required'); return; }
+  if (name.length > 100) { alertEl.innerHTML = alert_html('Name is too long (max 100 characters)'); return; }
   try {
-    await API.users.updateProfile({ name, phone });
+    const res = await API.users.updateProfile({ name, phone });
+    if (res.user) State.user = res.user;
     alertEl.innerHTML = alert_html('Profile updated!', 'success');
   } catch(e) { alertEl.innerHTML = alert_html(e.message); }
 }
@@ -513,8 +671,11 @@ async function savePassword() {
   const pw = document.getElementById('pw-new').value;
   const confirm = document.getElementById('pw-confirm').value;
   const alertEl = document.getElementById('pw-alert');
+  if (!current) { alertEl.innerHTML = alert_html('Please enter your current password'); return; }
+  if (!pw) { alertEl.innerHTML = alert_html('Please enter a new password'); return; }
   if (pw !== confirm) { alertEl.innerHTML = alert_html('Passwords do not match'); return; }
   if (pw.length < 6) { alertEl.innerHTML = alert_html('Minimum 6 characters'); return; }
+  if (pw.length > 128) { alertEl.innerHTML = alert_html('Password is too long'); return; }
   try {
     await API.users.updatePassword({ currentPassword: current, newPassword: pw });
     alertEl.innerHTML = alert_html('Password updated!', 'success');

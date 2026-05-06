@@ -11,11 +11,19 @@ router.post('/register', (req, res) => {
   const { name, email, password, phone } = req.body;
   if (!name || !email || !password) return res.status(400).json({ error: 'All fields required' });
 
-  const existing = db.get('users').find({ email }).value();
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim().toLowerCase();
+
+  if (trimmedName.length < 1 || trimmedName.length > 100) return res.status(400).json({ error: 'Name must be 1-100 characters' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return res.status(400).json({ error: 'Invalid email format' });
+  if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  if (password.length > 128) return res.status(400).json({ error: 'Password is too long' });
+
+  const existing = db.get('users').find({ email: trimmedEmail }).value();
   if (existing) return res.status(400).json({ error: 'Email already registered' });
 
   const hashed = bcrypt.hashSync(password, 10);
-  const user = { id: uuidv4(), name, email, password: hashed, phone: phone || '', role: 'user', createdAt: new Date().toISOString() };
+  const user = { id: uuidv4(), name: trimmedName, email: trimmedEmail, password: hashed, phone: phone ? phone.trim() : '', role: 'user', createdAt: new Date().toISOString() };
   db.get('users').push(user).write();
 
   const token = jwt.sign({ id: user.id, name: user.name, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
@@ -26,7 +34,8 @@ router.post('/register', (req, res) => {
 // Login
 router.post('/login', (req, res) => {
   const { email, password } = req.body;
-  const user = db.get('users').find({ email }).value();
+  if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+  const user = db.get('users').find({ email: email.trim().toLowerCase() }).value();
   if (!user || !bcrypt.compareSync(password, user.password)) {
     return res.status(400).json({ error: 'Invalid email or password' });
   }
@@ -47,7 +56,9 @@ router.get('/me', (req, res) => {
   if (!token) return res.json({ user: null });
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    res.json({ user: decoded });
+    const user = db.get('users').find({ id: decoded.id }).value();
+    if (!user) return res.json({ user: null });
+    res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, phone: user.phone || '' } });
   } catch {
     res.json({ user: null });
   }

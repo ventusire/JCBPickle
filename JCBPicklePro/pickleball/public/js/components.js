@@ -1,3 +1,18 @@
+// ── Theme ──
+function initTheme() {
+  const saved = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  const btn = document.getElementById('theme-toggle-btn');
+  if (btn) btn.textContent = next === 'light' ? '🌙' : '☀️';
+}
+
 // ── Reusable Components ──
 
 function renderNavbar() {
@@ -6,24 +21,37 @@ function renderNavbar() {
   <nav class="navbar">
     <div class="navbar-inner">
       <a class="navbar-brand" href="#" onclick="navigate('home')">
-        <span class="emoji">🏓</span>
-        <span>Pickle<span>Pro</span></span>
+        <img src="/img/pickle-icon.svg" alt="" class="emoji" style="width:22px;height:22px" />
+        <span>JCB <span>Pickle</span></span>
       </a>
-      <div class="navbar-links">
-        <button class="nav-link" onclick="navigate('courts')">Courts</button>
-        <button class="nav-link" onclick="navigate('book')">Book Now</button>
+      <button class="nav-hamburger" onclick="toggleMobileMenu()" aria-label="Menu">☰</button>
+      <div class="navbar-links" id="navbar-links">
+        <button class="nav-link" onclick="navigate('courts');closeMobileMenu()">Courts</button>
+        <button class="nav-link" onclick="navigate('book');closeMobileMenu()">Book Now</button>
         ${user ? `
-          <button class="nav-link" onclick="navigate('my-bookings')">My Bookings</button>
-          ${user.role === 'admin' ? `<button class="nav-link" onclick="navigate('admin')">Admin</button>` : ''}
+          <button class="nav-link" onclick="navigate('my-bookings');closeMobileMenu()">My Bookings</button>
+          ${user.role === 'admin' ? `<button class="nav-link" onclick="navigate('admin');closeMobileMenu()">Admin</button>` : ''}
           <div class="nav-user">
-            <div class="avatar">${user.name[0].toUpperCase()}</div>
-            <button class="nav-link" onclick="navigate('profile')">${user.name.split(' ')[0]}</button>
-            <button class="nav-link" onclick="handleLogout()">Logout</button>
+            <div class="avatar">${esc(user.name[0].toUpperCase())}</div>
+            <button class="nav-link" onclick="navigate('profile');closeMobileMenu()">${esc(user.name.split(' ')[0])}</button>
+            <button class="nav-link" onclick="handleLogout();closeMobileMenu()">Logout</button>
           </div>
-        ` : `<button class="nav-btn" onclick="openAuthModal()">Sign In</button>`}
+        ` : `<button class="nav-btn" onclick="openAuthModal();closeMobileMenu()">Sign In</button>`}
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode" id="theme-toggle-btn">
+          ${document.documentElement.getAttribute('data-theme') === 'light' ? '🌙' : '☀️'}
+        </button>
       </div>
     </div>
   </nav>`;
+}
+
+function toggleMobileMenu() {
+  const links = document.getElementById('navbar-links');
+  if (links) links.classList.toggle('open');
+}
+function closeMobileMenu() {
+  const links = document.getElementById('navbar-links');
+  if (links) links.classList.remove('open');
 }
 
 function renderFooter() {
@@ -33,8 +61,8 @@ function renderFooter() {
     <div class="container">
       <div class="footer-inner">
         <div>
-          <div class="footer-brand">🏓 Pickle<span>Pro</span></div>
-          <p class="footer-desc">Premium pickleball court booking. Reserve your court in seconds and focus on your game.</p>
+          <div class="footer-brand"><img src="/img/pickle-icon.svg" alt="" style="width:24px;height:24px;vertical-align:middle;margin-right:6px" />JCB <span>Pickle</span></div>
+          <p class="footer-desc">Affordable pickleball court booking. Reserve your court in seconds and focus on your game.</p>
         </div>
         <div>
           <div class="footer-title">Quick Links</div>
@@ -48,15 +76,15 @@ function renderFooter() {
         <div>
           <div class="footer-title">Contact</div>
           <ul class="footer-links">
-            <li><a>📍 ${s.address || '123 Sports Drive'}</a></li>
-            <li><a>📞 ${s.phone || '+1 (555) 123-4567'}</a></li>
-            <li><a>✉️ ${s.email || 'info@picklepro.com'}</a></li>
+            <li><a>📍 ${esc(s.address || '123 Sports Drive')}</a></li>
+            <li><a>📞 ${esc(s.phone || '+1 (555) 123-4567')}</a></li>
+            <li><a>✉️ ${esc(s.email || 'info@jcbpickle.com')}</a></li>
           </ul>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© ${new Date().getFullYear()} ${s.siteName || 'PicklePro Courts'}. All rights reserved.</span>
-        <span>Built with 🏓 and passion</span>
+        <span>© ${new Date().getFullYear()} ${esc(s.siteName || 'JCB Pickle')}. All rights reserved.</span>
+        <span>Built with <img src="/img/pickle-icon.svg" alt="pickleball" style="width:16px;height:16px;vertical-align:middle" /> and passion</span>
       </div>
     </div>
   </footer>`;
@@ -67,7 +95,7 @@ function renderAuthModal() {
   <div id="auth-modal" class="modal-overlay hidden">
     <div class="modal">
       <button class="modal-close" onclick="closeAuthModal()">✕</button>
-      <div style="text-align:center;font-size:36px;margin-bottom:12px">🏓</div>
+      <div style="text-align:center;margin-bottom:8px"><img src="/img/pickle-icon.svg" alt="" style="width:40px;height:40px" /></div>
       <div class="modal-tabs">
         <button class="modal-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
         <button class="modal-tab" id="tab-register" onclick="switchAuthTab('register')">Create Account</button>
@@ -181,11 +209,12 @@ function switchAuthTab(tab) {
 }
 
 async function handleLogin() {
-  const email = document.getElementById('login-email').value;
+  const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
   const alertEl = document.getElementById('login-alert');
   const btn = document.getElementById('login-btn');
   if (!email || !password) { alertEl.innerHTML = alert_html('Please fill all fields'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alertEl.innerHTML = alert_html('Please enter a valid email address'); return; }
   btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true;
   try {
     const res = await API.auth.login(email, password);
@@ -198,14 +227,17 @@ async function handleLogin() {
 }
 
 async function handleRegister() {
-  const name = document.getElementById('reg-name').value;
-  const email = document.getElementById('reg-email').value;
-  const phone = document.getElementById('reg-phone').value;
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
   const password = document.getElementById('reg-password').value;
   const alertEl = document.getElementById('register-alert');
   const btn = document.getElementById('register-btn');
   if (!name || !email || !password) { alertEl.innerHTML = alert_html('Please fill required fields'); return; }
+  if (name.length > 100) { alertEl.innerHTML = alert_html('Name is too long (max 100 characters)'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alertEl.innerHTML = alert_html('Please enter a valid email address'); return; }
   if (password.length < 6) { alertEl.innerHTML = alert_html('Password must be at least 6 characters'); return; }
+  if (password.length > 128) { alertEl.innerHTML = alert_html('Password is too long'); return; }
   btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true;
   try {
     const res = await API.auth.register({ name, email, phone, password });
